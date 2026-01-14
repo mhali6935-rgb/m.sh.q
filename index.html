@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام الإرشاد الطلابي المتكامل - الإصدار المهني</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Tajawal', sans-serif; background-color: #f1f5f9; }
+        .sidebar-item { @apply flex items-center px-4 py-3 text-sm font-medium transition-colors border-r-4 border-transparent hover:bg-slate-700 hover:text-white; }
+        .sidebar-item.active { @apply bg-slate-700 text-blue-400 border-blue-400; }
+        .card { @apply bg-white p-6 rounded-xl shadow-sm border border-slate-200 mb-6; }
+        .input-group { @apply mb-4; }
+        label { @apply block text-sm font-bold text-slate-700 mb-1; }
+        input, select, textarea { @apply w-full border border-slate-300 p-2 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none bg-white text-slate-800; }
+        .grid-layout { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1rem; }
+        @media print { .no-print { display: none !important; } .print-only { display: block !important; } body { background: white; } .card { border: none; shadow: none; } }
+        .camera-container { position: relative; width: 150px; height: 150px; border: 2px dashed #cbd5e1; border-radius: 12px; overflow: hidden; }
+        .camera-preview { width: 100%; height: 100%; object-fit: cover; }
+    </style>
+</head>
+<body class="flex min-h-screen">
+
+    <!-- Sidebar -->
+    <aside class="w-72 bg-slate-800 text-slate-300 no-print flex flex-col sticky top-0 h-screen overflow-y-auto shadow-2xl shrink-0">
+        <div class="p-6 text-center border-b border-slate-700">
+            <h1 class="text-xl font-bold text-white mb-1">وحدة الإرشاد التربوي</h1>
+            <p class="text-xs text-slate-400">نظام إدارة السجلات المدرسية</p>
+        </div>
+        <nav class="flex-1 py-4">
+            <button onclick="showSection('case-record')" class="sidebar-item active w-full" id="nav-case-record"><span>📄 أولاً: سجل الحالة</span></button>
+            <button onclick="showSection('key-record')" class="sidebar-item w-full" id="nav-key-record"><span>🔑 ثانياً: مفتاح الحالة</span></button>
+            <button onclick="showSection('gifted-record')" class="sidebar-item w-full" id="nav-gifted-record"><span>🌟 ثالثاً: المتفوقين والموهوبين</span></button>
+            <button onclick="showSection('late-record')" class="sidebar-item w-full" id="nav-late-record"><span>🐢 رابعاً: المتأخرين دراسياً</span></button>
+            <button onclick="showSection('absence-record')" class="sidebar-item w-full" id="nav-absence-record"><span>🚪 خامساً: سجل الغائبين</span></button>
+            <button onclick="showSection('health-record')" class="sidebar-item w-full" id="nav-health-record"><span>🏥 سادساً: الحالة الصحية</span></button>
+            <button onclick="showSection('parents-record')" class="sidebar-item w-full" id="nav-parents-record"><span>❤️ سابعاً: فاقدي الوالدين</span></button>
+            <button onclick="showSection('guidance-record')" class="sidebar-item w-full" id="nav-guidance-record"><span>👥 ثامناً: الإرشاد الفردي/الجمعي</span></button>
+            <button onclick="showSection('annual-plan')" class="sidebar-item w-full" id="nav-annual-plan"><span>📅 تاسعاً: الخطة السنوية</span></button>
+            <button onclick="showSection('daily-plan')" class="sidebar-item w-full" id="nav-daily-plan"><span>📝 عاشراً: الخطة اليومية</span></button>
+            <button onclick="showSection('daily-activity')" class="sidebar-item w-full" id="nav-daily-activity"><span>⚡ أحدى عشر: النشاط اليومي</span></button>
+            <button onclick="showSection('events-record')" class="sidebar-item w-full" id="nav-events-record"><span>📁 اثنا عشر: سجل الفعاليات</span></button>
+        </nav>
+        <div class="p-4 bg-slate-900">
+            <button onclick="exportData()" class="w-full bg-blue-600 hover:bg-blue-500 text-white py-2 rounded-lg text-sm mb-2">تصدير النسخة الاحتياطية</button>
+            <button onclick="window.print()" class="w-full bg-slate-600 hover:bg-slate-500 text-white py-2 rounded-lg text-sm">طباعة السجل الحالي</button>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 p-8" id="main-content">
+        
+        <div id="save-indicator" class="fixed top-4 left-4 bg-green-500 text-white px-4 py-2 rounded-full text-sm shadow-lg opacity-0 transition-opacity pointer-events-none z-50">✓ تم الحفظ تلقائياً</div>
+
+        <!-- 1. سجل الحالة -->
+        <section id="section-case-record" class="content-section">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold text-slate-800">أولاً: سجل الحالة (دراسة حالة مستفيضة)</h2>
+                <button onclick="resetSection('case-record')" class="text-red-600 text-sm font-bold no-print">إعادة تعيين السجل</button>
+            </div>
+            
+            <div class="card">
+                <h3 class="text-blue-600 font-bold border-b pb-2 mb-4">1- معلومات عن الهوية</h3>
+                <div class="grid-layout">
+                    <div class="input-group"> <label>أ- رمز الطالب:</label> <input type="text" data-field="case-id-code"> </div>
+                    <div class="input-group"> <label>ب- تاريخ الولادة:</label> <input type="date" data-field="case-dob"> </div>
+                    <div class="input-group"> <label>ت- رمز ولي الأمر:</label> <input type="text" data-field="case-parent-code"> </div>
+                    <div class="input-group"> <label>ث- المهنة:</label> <input type="text" data-field="case-job"> </div>
+                    <div class="input-group"> <label>ج- عدد أفراد الأسرة:</label> <input type="number" data-field="case-family-count"> </div>
+                    <div class="input-group"> <label>ح- عدد الإخوة:</label> <input type="number" data-field="case-siblings-count"> </div>
+                    <div class="input-group"> <label>خ- الترتيب بين إخوته:</label> <input type="text" data-field="case-order"> </div>
+                    <div class="input-group">
+                        <label>د- يعيش الطالب مع:</label>
+                        <select data-field="case-living-with">
+                            <option>الوالدين</option>
+                            <option>الوالد</option>
+                            <option>الوالدة</option>
+                            <option>أخرى</option>
+                        </select>
+                        <input type="text" placeholder="حدد أخرى..." class="mt-2" data-field="case-living-other">
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3 class="text-blue-600 font-bold border-b pb-2 mb-4">2- تسجيل الحالة</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="input-group"> <label>تاريخ تسجيل الحالة:</label> <input type="date" data-field="case-reg-date"> </div>
+                    <div class="input-group"> 
+                        <label>أ- مصدر الحالة:</label> 
+                        <select data-field="case-source">
+                            <option>أ- ذاتية</option>
+                            <option>ب- المدير</option>
+                            <option>ج- المرشد</option>
+                            <option>د- الأسرة</option>
+                            <option>هـ- المعلم/المدرس</option>
+                            <option>و- آخرون</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3 class="text-blue-600 font-bold border-b pb-2 mb-4">3- نوع الحالة وتاريخ المراجعة</h3>
+                <div class="input-group">
+                    <label>نوع الحالة:</label>
+                    <select data-field="case-type">
+                        <option>أ- نفسية</option>
+                        <option>ب- سوء تكيف اجتماعية</option>
+                        <option>ج- صحية</option>
+                        <option>ت- تربوية</option>
+                        <option>و- سوء تكيف داخل الأسرة</option>
+                        <option>ز- مادية (اقتصادية)</option>
+                    </select>
+                </div>
+                <label>4- تاريخ مراجعة الطالب للمرشد:</label>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-2">
+                    <div class="input-group"><label class="text-xs">المرة الأولى:</label> <input type="date" data-field="visit-1"></div>
+                    <div class="input-group"><label class="text-xs">المرة الثانية:</label> <input type="date" data-field="visit-2"></div>
+                    <div class="input-group"><label class="text-xs">المرة الثالثة:</label> <input type="date" data-field="visit-3"></div>
+                    <div class="input-group"><label class="text-xs">المرة الرابعة:</label> <input type="date" data-field="visit-4"></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3 class="text-blue-600 font-bold border-b pb-2 mb-4">5- الحالة والبرنامج العلاجي</h3>
+                <div class="input-group"><label>أ- تاريخ الحالة الأولى:</label> <input type="date" data-field="case-start-date"></div>
+                <div class="input-group"><label>ب- موجز عنها:</label> <textarea rows="3" data-field="case-summary"></textarea></div>
+                <h3 class="text-blue-600 font-bold border-b pb-2 mb-4 mt-6">6- البرنامج العلاجي المقترح</h3>
+                <div class="input-group"><label>أ- الهدف:</label> <textarea rows="2" data-field="treatment-goal"></textarea></div>
+                <div class="input-group"><label>ب- الإجراءات الإرشادية:</label> <textarea rows="3" data-field="treatment-steps"></textarea></div>
+            </div>
+
+            <div class="card">
+                <h3 class="text-blue-600 font-bold border-b pb-2 mb-4">7- تطوير الحالة</h3>
+                <div class="input-group"><label>أ- ملاحظات المتابعة:</label> <textarea rows="3" data-field="followup-notes"></textarea></div>
+                <div class="input-group"><label>ب- اليوم والتاريخ:</label> <input type="text" data-field="followup-date-text" placeholder="مثال: الأربعاء 2024/05/10"></div>
+                
+                <h3 class="text-blue-600 font-bold border-b pb-2 mb-4 mt-6">8- انتهاء الحالة</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="input-group"><label>أ- تاريخ انتهاء الحالة في:</label> <input type="date" data-field="case-end-date"></div>
+                    <div class="input-group"><label>ب- عدد الجلسات التي استغرقتها:</label> <input type="number" data-field="sessions-count"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. سجل مفتاح الحالة -->
+        <section id="section-key-record" class="content-section hidden">
+            <h2 class="text-2xl font-bold text-slate-800 mb-6">ثانياً: سجل مفتاح الحالة</h2>
+            <div class="card">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-right" id="table-key-record">
+                        <thead class="bg-slate-100 font-bold">
+                            <tr>
+                                <th class="p-3 border">الرمز</th>
+                                <th class="p-3 border">اسم الطالب</th>
+                                <th class="p-3 border">الصف والشعبة</th>
+                                <th class="p-3 border">نوع الحالة</th>
+                                <th class="p-3 border">تاريخ المراجعة</th>
+                                <th class="p-3 border">الملاحظات</th>
+                                <th class="p-3 border no-print">إجراء</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+                <button onclick="addRow('table-key-record', 6)" class="mt-4 bg-emerald-600 text-white px-6 py-2 rounded-lg no-print">+ إضافة قيد</button>
+            </div>
+        </section>
+
+        <!-- 3. سجل المتفوقين -->
+        <section id="section-gifted-record" class="content-section hidden">
+            <h2 class="text-2xl font-bold text-slate-800 mb-6">ثالثاً: سجل المتفوقين والموهوبين</h2>
+            <div id="gifted-list"></div>
+            <button onclick="addGiftedCard()" class="bg-blue-600 text-white px-6 py-3 rounded-xl no-print">+ إضافة طالب موهوب جديد</button>
+        </section>
+
+        <!-- 4. سجل المتأخرين دراسياً -->
+        <section id="section-late-record" class="content-section hidden">
+            <h2 class="text-2xl font-bold text-slate-800 mb-6">رابعاً: سجل الطلبة المتأخرين دراسياً</h2>
+            <div class="card">
+                <table class="w-full text-right" id="table-late-record">
+                    <thead class="bg-amber-50">
+                        <tr>
+                            <th class="p-3 border">اسم الطالب</th>
+                            <th class="p-3 border">الصف والشعبة</th>
+                            <th class="p-3 border">نوع التأخر</th>
+                            <th class="p-3 border">سبب التأخر</th>
+                            <th class="p-3 border">الإجراءات</th>
+                            <th class="p-3 border">التقويم والمتابعة</th>
+                            <th class="p-3 border no-print">إجراء</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+                <button onclick="addRow('table-late-record', 6)" class="mt-4 bg-emerald-600 text-white px-6 py-2 rounded-lg no-print">+ إضافة طالب</button>
+            </div>
+        </section>
+
+        <!-- 5. سجل الغائبين -->
+        <section id="section-absence-record" class="content-section hidden">
+            <h2 class="text-2xl font-bold text-slate-800 mb-6">خامساً: سجل الطلبة الغائبين</h2>
+            <div class="card">
+                <table class="w-full text-right" id="table-absence-record">
+                    <thead class="bg-red-50">
+                        <tr>
+                            <th class="p-3 border">اسم الطالب</th>
+                            <th class="p-3 border">الصف والشعبة</th>
+                            <th class="p-3 border">نوع الغياب</th>
+                            <th class="p-3 border">سبب الغياب</th>
+                            <th class="p-3 border">الإجراءات</th>
+                            <th class="p-3 border">التقويم والمتابعة</th>
+                            <th class="p-3 border no-print">إجراء</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+                <button onclick="addRow('table-absence-record', 6, 'absence')" class="mt-4 bg-emerald-600 text-white px-6 py-2 rounded-lg no-print">+ رصد غياب</button>
+            </div>
+        </section>
+
+        <!-- 6. الحالة الصحية -->
+        <section id="section-health-record" class="content-section hidden">
+            <h2 class="text-2xl font-bold text-slate-800 mb-6">سادساً: سجل الحالة الصحية</h2>
+            <div id="health-list"></div>
+            <button onclick="addHealthCard()" class="bg-emerald-600 text-white px-6 py-3 rounded-xl no-print">+ إضافة حالة صحية جديدة</button>
+        </section>
+
+        <!-- 7. فاقدي الوالدين -->
+        <section id="section-parents-record" class="content-section hidden">
+            <h2 class="text-2xl font-bold text-slate-800 mb-6">سابعاً: سجل فاقدي أحد الوالدين أو كليهما</h2>
+            <div id="orphans-list"></div>
+            <button onclick="addOrphanCard()" class="bg-indigo-600 text-white px-6 py-3 rounded-xl no-print">+ إضافة حالة فقدان</button>
+        </section>
+
+        <!-- 8. الإرشاد الفردي والجمعي -->
+        <section id="section-guidance-record" class="content-section hidden">
+            <h2 class="text-2xl font-bold text-slate-800 mb-6">ثامناً: سجل الإرشاد الفردي والجمعي</h2>
+            <div class="card">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                    <div class="input-group"><label>عنوان الجلسة الإرشادية:</label> <input type="text" data-field="g-title"></div>
+                    <div class="input-group"><label>تاريخ الجلسة:</label> <input type="date" data-field="g-date"></div>
+                </div>
+                <div class="input-group"><label>الهدف العام:</label> <textarea data-field="g-general-goal"></textarea></div>
+                <div class="input-group"><label>الأهداف الخاصة:</label> <textarea data-field="g-spec-goals"></textarea></div>
+                <div class="input-group"><label>الأنشطة والاستراتيجيات الإرشادية:</label> <textarea data-field="g-activities"></textarea></div>
+                <div class="input-group"><label>المستفيد من الجلسة الإرشادية:</label> <textarea data-field="g-beneficiary"></textarea></div>
+                <div class="input-group"><label>التقويم والمتابعة:</label> <textarea data-field="g-eval"></textarea></div>
+            </div>
+        </section>
+
+        <!-- 9. الخطة السنوية -->
+        <section id="section-annual-plan" class="content-section hidden">
+            <h2 class="text-2xl font-bold text-slate-800 mb-6">تاسعاً: سجل الخطة السنوية</h2>
+            <div class="card grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div><label>شهر أيلول:</label> <textarea rows="3" data-field="plan-sep"></textarea></div>
+                <div><label>تشرين الأول:</label> <textarea rows="3" data-field="plan-oct"></textarea></div>
+                <div><label>تشرين الثاني:</label> <textarea rows="3" data-field="plan-nov"></textarea></div>
+                <div><label>كانون الأول:</label> <textarea rows="3" data-field="plan-dec"></textarea></div>
+                <div><label>كانون الثاني:</label> <textarea rows="3" data-field="plan-jan"></textarea></div>
+                <div><label>شباط:</label> <textarea rows="3" data-field="plan-feb"></textarea></div>
+                <div><label>آذار:</label> <textarea rows="3" data-field="plan-mar"></textarea></div>
+                <div><label>نيسان:</label> <textarea rows="3" data-field="plan-apr"></textarea></div>
+                <div><label>أيار:</label> <textarea rows="3" data-field="plan-may"></textarea></div>
+            </div>
+            <div class="card">
+                <label>إضافة خطة (رفع ملف أو صورة):</label>
+                <div class="mt-2 p-4 border-2 border-dashed border-slate-300 rounded-xl text-center cursor-pointer hover:bg-slate-50 transition no-print" onclick="document.getElementById('file-upload').click()">
+                    <span>اسحب وأفلت أو اضغط لرفع الملف</span>
+                    <input type="file" id="file-upload" class="hidden" onchange="handleFile(this)">
+                </div>
+            </div>
+        </section>
+
+        <!-- 10. الخطة اليومية -->
+        <section id="section-daily-plan" class="content-section hidden">
+            <h2 class="text-2xl font-bold text-slate-800 mb-6">عاشراً: الخطة اليومية</h2>
+            <div class="card">
+                <table class="w-full text-right" id="table-daily-plan">
+                    <thead class="bg-slate-100">
+                        <tr>
+                            <th class="p-3 border">اليوم</th>
+                            <th class="p-3 border">التاريخ</th>
+                            <th class="p-3 border">النشاط/الموضوع</th>
+                            <th class="p-3 border">الهدف</th>
+                            <th class="p-3 border">الإجراءات</th>
+                            <th class="p-3 border">الوقت</th>
+                            <th class="p-3 border">المسؤول</th>
+                            <th class="p-3 border no-print">إجراء</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+                <button onclick="addRow('table-daily-plan', 7)" class="mt-4 bg-blue-600 text-white px-6 py-2 rounded-lg no-print">+ إضافة خطة يومية</button>
+            </div>
+        </section>
+
+        <!-- 11. النشاط اليومي -->
+        <section id="section-daily-activity" class="content-section hidden">
+            <h2 class="text-2xl font-bold text-slate-800 mb-6">أحدى عشر: سجل النشاط اليومي</h2>
+            <div class="card">
+                <table class="w-full text-right" id="table-daily-activity">
+                    <thead class="bg-slate-100">
+                        <tr>
+                            <th class="p-3 border">اليوم</th>
+                            <th class="p-3 border">التاريخ</th>
+                            <th class="p-3 border">النشاط/الموضوع</th>
+                            <th class="p-3 border">الإجراءات</th>
+                            <th class="p-3 border">الوقت</th>
+                            <th class="p-3 border">المسؤول</th>
+                            <th class="p-3 border no-print">إجراء</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+                <button onclick="addRow('table-daily-activity', 6)" class="mt-4 bg-emerald-600 text-white px-6 py-2 rounded-lg no-print">+ إضافة نشاط</button>
+            </div>
+        </section>
+
+        <!-- 12. سجل الفعاليات -->
+        <section id="section-events-record" class="content-section hidden">
+            <h2 class="text-2xl font-bold text-slate-800 mb-6">اثنا عشر: سجل الفعاليات والتقارير</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="card text-center">
+                    <h4 class="font-bold mb-4">1- التقرير الفصلي</h4>
+                    <input type="file" id="report-1" class="hidden" onchange="updateFileLabel('lbl-1')">
+                    <button onclick="document.getElementById('report-1').click()" id="lbl-1" class="bg-blue-100 text-blue-700 px-4 py-2 rounded-lg w-full">رفع ملف</button>
+                </div>
+                <div class="card text-center">
+                    <h4 class="font-bold mb-4">2- البحث السنوي</h4>
+                    <input type="file" id="report-2" class="hidden" onchange="updateFileLabel('lbl-2')">
+                    <button onclick="document.getElementById('report-2').click()" id="lbl-2" class="bg-blue-100 text-blue-700 px-4 py-2 rounded-lg w-full">رفع ملف</button>
+                </div>
+                <div class="card text-center">
+                    <h4 class="font-bold mb-4">3- تقارير أخرى</h4>
+                    <input type="file" id="report-3" class="hidden" onchange="updateFileLabel('lbl-3')">
+                    <button onclick="document.getElementById('report-3').click()" id="lbl-3" class="bg-blue-100 text-blue-700 px-4 py-2 rounded-lg w-full">رفع ملف</button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // --- Core Application State ---
+        let currentSection = 'case-record';
+
+        // --- Navigation Logic ---
+        function showSection(sectionId) {
+            document.querySelectorAll('.content-section').forEach(s => s.classList.add('hidden'));
+            document.getElementById('section-' + sectionId).classList.remove('hidden');
+            
+            document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active'));
+            document.getElementById('nav-' + sectionId).classList.add('active');
+            
+            currentSection = sectionId;
+            window.scrollTo(0,0);
+        }
+
+        // --- Table Logic ---
+        function addRow(tableId, cols, type = 'standard') {
+            const tbody = document.querySelector(`#${tableId} tbody`);
+            const row = document.createElement('tr');
+            
+            let html = '';
+            for(let i=0; i < cols; i++) {
+                if(type === 'absence' && i === 2) {
+                    html += `<td class="p-2 border">
+                        <select class="text-xs bg-transparent w-full">
+                            <option>هروب</option>
+                            <option>تأخر عن الدوام</option>
+                            <option>غياب بعذر</option>
+                            <option>غياب بدون عذر</option>
+                        </select>
+                    </td>`;
+                } else {
+                    html += `<td class="p-2 border"><input type="text" class="w-full bg-transparent outline-none p-1"></td>`;
+                }
+            }
+            html += `<td class="p-2 border text-center no-print"><button onclick="this.parentElement.parentElement.remove()" class="text-red-500 font-bold">✕</button></td>`;
+            
+            row.innerHTML = html;
+            tbody.appendChild(row);
+        }
+
+        // --- Specialized Card Generation (For Records with Photos) ---
+        function createPhotoCard(containerId, titleFields) {
+            const container = document.getElementById(containerId);
+            const cardId = Date.now();
+            const card = document.createElement('div');
+            card.className = 'card relative';
+            
+            let fieldsHtml = '';
+            titleFields.forEach(field => {
+                fieldsHtml += `<div class="input-group"><label>${field}:</label> <textarea rows="1"></textarea></div>`;
+            });
+
+            card.innerHTML = `
+                <button onclick="this.parentElement.remove()" class="absolute top-4 left-4 text-red-400 no-print">حذف السجل</button>
+                <div class="flex flex-col md:flex-row gap-6">
+                    <div class="flex flex-col items-center">
+                        <div class="camera-container bg-slate-100 flex items-center justify-center relative">
+                            <video id="vid-${cardId}" class="camera-preview hidden" autoplay playsinline></video>
+                            <img id="img-${cardId}" class="camera-preview hidden">
+                            <span id="placeholder-${cardId}" class="text-slate-400 text-xs text-center p-2">لا توجد صورة</span>
+                        </div>
+                        <div class="flex gap-2 mt-2 no-print">
+                            <button onclick="startCamera('${cardId}')" class="bg-blue-500 text-white p-1 rounded text-[10px]">كاميرا</button>
+                            <button onclick="takeSnapshot('${cardId}')" id="snap-${cardId}" class="bg-green-500 text-white p-1 rounded text-[10px] hidden">التقاط</button>
+                            <button onclick="document.getElementById('file-${cardId}').click()" class="bg-slate-500 text-white p-1 rounded text-[10px]">رفع</button>
+                            <input type="file" id="file-${cardId}" class="hidden" onchange="handleImage(this, '${cardId}')">
+                        </div>
+                    </div>
+                    <div class="flex-1 grid grid-cols-1 md:grid-cols-2 gap-4">
+                        ${fieldsHtml}
+                    </div>
+                </div>
+            `;
+            container.appendChild(card);
+        }
+
+        function addGiftedCard() {
+            createPhotoCard('gifted-list', [
+                'اسم الطالب', 'الصف والشعبة', 'العنوان', 'نوع التفوق أو الموهبة',
+                'الخدمات المقدمة', 'التوجيه المهني الملائم', 'المشكلات التي يعاني منها',
+                'السلوك التوافقي', 'الإجراءات', 'التقويم والمتابعة'
+            ]);
+        }
+
+        function addHealthCard() {
+            createPhotoCard('health-list', [
+                'اسم الطالب', 'الصف والشعبة', 'العنوان', 'الهاتف',
+                'نوع المرض', 'مدى تطور المرض وتأثيره', 'الإجراءات', 'التقويم والمتابعة'
+            ]);
+        }
+
+        function addOrphanCard() {
+            createPhotoCard('orphans-list', [
+                'اسم الطالب', 'الصف والشعبة', 'العنوان', 'نوع الفقدان (وفاة/طلاق/هجر/استشهاد)',
+                'الطالب يعيش مع', 'ولي أمر الطالب', 'المستوى العلمي قبل الفقدان',
+                'المستوى العلمي بعد الفقدان', 'سلوك الطالب ومواظبته', 'الإجراءات', 'التقويم والمتابعة'
+            ]);
+        }
+
+        // --- Media Handling ---
+        async function startCamera(id) {
+            const video = document.getElementById(`vid-${id}`);
+            const placeholder = document.getElementById(`placeholder-${id}`);
+            const snapBtn = document.getElementById(`snap-${id}`);
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+                video.srcObject = stream;
+                video.classList.remove('hidden');
+                placeholder.classList.add('hidden');
+                snapBtn.classList.remove('hidden');
+            } catch (err) {
+                alert("تعذر الوصول للكاميرا");
+            }
+        }
+
+        function takeSnapshot(id) {
+            const video = document.getElementById(`vid-${id}`);
+            const img = document.getElementById(`img-${id}`);
+            const canvas = document.createElement('canvas');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            canvas.getContext('2d').drawImage(video, 0, 0);
+            img.src = canvas.toDataURL('image/png');
+            img.classList.remove('hidden');
+            video.classList.add('hidden');
+            video.srcObject.getTracks().forEach(t => t.stop());
+            document.getElementById(`snap-${id}`).classList.add('hidden');
+        }
+
+        function handleImage(input, id) {
+            const img = document.getElementById(`img-${id}`);
+            const placeholder = document.getElementById(`placeholder-${id}`);
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = e => {
+                    img.src = e.target.result;
+                    img.classList.remove('hidden');
+                    placeholder.classList.add('hidden');
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        function updateFileLabel(btnId) {
+            document.getElementById(btnId).innerText = "✓ تم الرفع";
+            document.getElementById(btnId).className = "bg-green-100 text-green-700 px-4 py-2 rounded-lg w-full";
+        }
+
+        // --- Data Management ---
+        function saveAll() {
+            const data = {};
+            // Save inputs with data-field
+            document.querySelectorAll('[data-field]').forEach(el => {
+                data[el.getAttribute('data-field')] = el.value;
+            });
+            // Auto-save logic could be expanded here for tables/cards
+            localStorage.setItem('counseling_v2_data', JSON.stringify(data));
+            showSaveIndicator();
+        }
+
+        function showSaveIndicator() {
+            const indicator = document.getElementById('save-indicator');
+            indicator.style.opacity = '1';
+            setTimeout(() => indicator.style.opacity = '0', 2000);
+        }
+
+        // Auto-save on any input
+        document.addEventListener('input', () => {
+            clearTimeout(window.saveTimer);
+            window.saveTimer = setTimeout(saveAll, 1000);
+        });
+
+        function resetSection(sectionId) {
+            if(confirm('هل أنت متأكد من مسح كافة البيانات في هذا القسم؟')) {
+                document.querySelectorAll(`#section-${sectionId} input, #section-${sectionId} textarea`).forEach(el => el.value = '');
+                saveAll();
+            }
+        }
+
+        window.onload = () => {
+            const saved = localStorage.getItem('counseling_v2_data');
+            if(saved) {
+                const parsed = JSON.parse(saved);
+                Object.keys(parsed).forEach(key => {
+                    const el = document.querySelector(`[data-field="${key}"]`);
+                    if(el) el.value = parsed[key];
+                });
+            }
+        };
+    </script>
+</body>
+</html>
